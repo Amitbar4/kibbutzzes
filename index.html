@@ -8,7 +8,8 @@
     <title>משחק הקיבוצים</title>
     <link rel="icon" type="image/png" href="icon.png"> <link rel="apple-touch-icon" href="icon.png"> <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4CAF50"> <meta name="mobile-web-app-capable" content="yes"> <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous" />
     <style>
         :root { --primary-green: #4CAF50; --dark-green: #388E3C; --earth-brown: #5D4037; --bg-color: #F9FBE7; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); background-image: url('bg.webp'); background-size: cover; background-position: center; background-attachment: fixed; margin: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; height: 100dvh; overflow: hidden; }
@@ -82,7 +83,7 @@
         #dining-hall { position: absolute; top: 0; left: 0; height: 100%; width: 100%; background-color: #F5EEDA; background-image: linear-gradient(#D2B48C 15px, transparent 15px); background-size: 100% 100px; background-position: 0 70%; opacity: 0.95; box-shadow: inset 0 0 50px rgba(0,0,0,0.2); display: none; z-index: 9998; pointer-events: none; }
         #the-vibe { position: absolute; bottom: 10%; left: 50%; width: clamp(280px, 60vw, 500px); transform: translateX(200%); } #the-vibe img { width: 100%; height: auto; display: block; filter: drop-shadow(8px 8px 12px rgba(0,0,0,0.4)); }
         button { background-color: var(--primary-green); color: white; border: none; padding: 12px 20px; font-size: clamp(16px, 3vw, 18px); border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 5px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: transform 0.1s, background-color 0.2s; } button:active { transform: scale(0.98); } button:disabled { background-color: #ccc; cursor: not-allowed; }
-        .leaflet-tooltip.custom-tooltip { background: transparent !important; border: none !important; box-shadow: none !important; font-weight: 900; font-size: clamp(14px, 3vw, 18px); color: #d32f2f; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; } .leaflet-tooltip.custom-tooltip::before { display: none !important; }
+        .result-label { position: absolute; z-index: 700; pointer-events: none; white-space: nowrap; visibility: hidden; font-weight: 900; font-size: clamp(14px, 3vw, 18px); color: #d32f2f; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; }
         .score-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 60px; font-weight: bold; color: var(--dark-green); text-shadow: 2px 2px 10px rgba(255,255,255,0.8); z-index: 10000; pointer-events: none; animation: scoreFloat 1.5s ease-out forwards; } @keyframes scoreFloat { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -50px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -150px) scale(1); } }
         #farmer-container { position: fixed; bottom: -600px; left: -300px; transform: rotate(-30deg); transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 9999; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; } #farmer-container.show { bottom: -40px; left: -20px; transform: rotate(10deg); }
         #farmer-character img { width: clamp(250px, 70vw, 450px); height: auto; display: block; filter: drop-shadow(5px 5px 15px rgba(0,0,0,0.5)); }
@@ -95,11 +96,15 @@
         .modal-content input { padding: 10px; border: 2px solid var(--primary-green); border-radius: 8px; font-size: 15px; font-family: inherit; width: 100%; box-sizing: border-box; text-align: right; direction: rtl; }
         .close-modal { position: absolute; top: 8px; left: 12px; font-size: 28px; cursor: pointer; color: #888; line-height: 1; }
         .close-modal:hover { color: #333; }
-        .map-copyright { position: absolute; bottom: 0; left: 0; z-index: 9999; background: rgba(255, 255, 255, 0.7); padding: 2px 6px; font-size: 10px; color: #333; font-family: sans-serif; border-top-right-radius: 4px; pointer-events: none; direction: ltr; }
+        #map-error { position: absolute; inset: 0; z-index: 1000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(249,251,231,0.95); color: var(--earth-brown); text-align: center; padding: 16px; font-weight: 700; cursor: default; }
+        #map-error button { background: var(--primary-green); color: #fff; border: none; border-radius: 8px; padding: 8px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .leaflet-bottom.leaflet-right { left: 125px; display: flex; justify-content: flex-end; }
+        .leaflet-control-attribution { font-size: 9px; line-height: 1.35; padding: 1px 5px; max-width: 100%; text-align: right; }
+        .map-copyright { position: absolute; bottom: 0; left: 0; z-index: 9999; background: rgba(255, 255, 255, 0.7); padding: 1px 5px; font-size: 9px; line-height: 1.35; color: #333; font-family: sans-serif; border-top-right-radius: 4px; pointer-events: none; direction: ltr; }
     </style>
-    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script> 
-    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" integrity="sha384-3k8kxVAXIf47vgdf3Q4mXcBDdvMrYx80aK5RjODMB70JWXm6MEkDdtSu0zpHWpJ+" crossorigin="anonymous"></script> 
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js" integrity="sha384-s3q5cinzvUVPMs5hsRxxJ/jMi6Ucz3jx9oZDEe6slHehCV56eHHqTx61zwoC9YVy" crossorigin="anonymous"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js" integrity="sha384-uic5NV27Y056/arxaoI4ZEI+gCZOns0NP+6MM8z+eGF1ba9Lifv7ZHI+IdxTDYQn" crossorigin="anonymous"></script>
 </head>
 <body>
     <div id="loading-panel" class="panel"><h3>טוען...</h3><p>תתחיל להתניע... 🚜</p></div>
@@ -118,7 +123,7 @@
                 <span class="firgun-text">פינת הפרגון</span>
             </div>
             <div id="firgun-popup" class="firgun-popup">
-                <p>אם אהבתם את<br>העדכון, תהיו אחים<br>אשמח <a href="https://links.payboxapp.com/h2vMq4S2L1b" target="_blank" class="firgun-link-btn">לפרגון 💙</a></p>
+                <p>אם אהבתם את<br>העדכון, תהיו אחים<br>אשמח <a href="https://links.payboxapp.com/h2vMq4S2L1b" target="_blank" rel="noopener" class="firgun-link-btn">לפרגון 💙</a></p>
             </div>
         </div>
         
@@ -175,7 +180,8 @@
     
     <div id="map-wrapper">
         <div id="map"></div>
-        <div class="map-copyright">© 2026 Kibbutzzes | Amit Bar</div>
+        <div id="map-error"><div>לא ניתן לטעון את המפה כרגע.<br>בדוק את החיבור לאינטרנט ונסה שוב.</div><button type="button" onclick="loadBaseMap()">נסה שוב</button></div>
+        <div class="map-copyright">© Kibbutzzes | Amit Bar</div>
         <div id="tractor-scene" class="scene-layer"><div id="plowed-dirt"></div><div id="the-tractor"><img src="tractor.webp" alt="טרקטור פרגוסון"></div></div><div id="sheaf-scene" class="scene-layer"><div id="wheat-field"></div><div id="the-sheaf"><img src="aluma.webp" alt="אלומה"></div></div><div id="dining-hall"><div id="the-vibe"><img src="kibbutz_vibe.webp" alt="הפרלמנט"></div></div>
     </div>
     
@@ -203,7 +209,9 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
     <script>
         const firebaseConfig = { apiKey: "AIzaSyAVXoCgOCgB9m1GOa1bbFen1rEzXCjEhvQ", authDomain: "kibbutzes.firebaseapp.com", projectId: "kibbutzes", storageBucket: "kibbutzes.firebasestorage.app", messagingSenderId: "433815834468", appId: "1:433815834468:web:a30ab44821a3652e35f471" };
         firebase.initializeApp(firebaseConfig); 
@@ -211,16 +219,39 @@
         const auth = firebase.auth();
 
         let kibbutzim = []; let currentKibbutz = null; let timerInterval; let timeLeft = 15; let map, actualMarker, guessMarker, resultLine; let isRoundActive = false; let currentRound = 1; const MAX_ROUNDS = 10; let totalScore = 0; let highScore = 0; let gameStartTime = 0; const MIN_GAME_TIME = 85; 
-        let specialRounds = []; let farmerRounds = []; let availableAnims = ['tractor', 'sheaf', 'vibe']; let playedAnimsCount = 0; let mapLayer, satelliteLayer;
+        let farmerRounds = []; let availableAnims = ['tractor', 'sheaf', 'vibe']; let playedAnimsCount = 0; let mapLayer;
         
         let currentUserData = null; 
         let globalThreshold = 0; let localThreshold = 0; 
         let lastGlobalFetch = 0; let lastLocalFetch = 0; 
-        let globalLeaderboardCache = ''; let localLeaderboardCache = '';
+        let globalLeaderboardCache = null; let localLeaderboardCache = null;
         const CACHE_TIME = 60000; 
         let justLoggedIn = false; // דגל לבדיקת התחברות יזומה
 
-        async function initMap() { mapLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap' }); satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri' }); map = L.map('map', {zoomControl: false, zoomSnap: 0.1}).setView([32.0, 34.9], 7.5); mapLayer.addTo(map); await fetchKibbutzimData(); setupAuthListener(); }
+        const OFM_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+        const OFM_ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+        function showMapError(show) { document.getElementById('map-error').style.display = show ? 'flex' : 'none'; }
+        // מפת בסיס: OpenFreeMap (Positron) ללא שכבות טקסט (שמות יישובים/כבישים). אין חזרה לספק אחר בכשל.
+        // צבעי המפה: גווני טבע עדינים (ירוק בהיר, מים בכחול בהיר, שטח בנוי ניטרלי, כבישים מובחנים)
+        const MAP_COLORS = {
+            background: ['background-color', '#f4f1ea'], park: ['fill-color', '#cfe7b9'], landcover_wood: ['fill-color', '#c4e0ab'],
+            water: ['fill-color', '#a9d4e8'], waterway: ['line-color', '#a9d4e8'], landuse_residential: ['fill-color', '#e6e0d3'],
+            building: ['fill-color', '#d9d1c2'], highway_path: ['line-color', '#d9d0bd'], highway_minor: ['line-color', '#ffffff'],
+            highway_major_casing: ['line-color', '#cfc4aa'], highway_major_inner: ['line-color', '#ffffff'], highway_major_subtle: ['line-color', '#e3dac6'],
+            highway_motorway_casing: ['line-color', '#dfa95a'], highway_motorway_inner: ['line-color', '#fbd48c'], highway_motorway_subtle: ['line-color', '#f0cf9a'],
+            highway_motorway_bridge_casing: ['line-color', '#dfa95a'], highway_motorway_bridge_inner: ['line-color', '#fbd48c'],
+            tunnel_motorway_casing: ['line-color', '#d8bf90'], tunnel_motorway_inner: ['line-color', '#f2e3c2'],
+            railway: ['line-color', '#c9c2b4'], boundary_2: ['line-color', '#b4a9b8'], boundary_3: ['line-color', '#b4a9b8'], boundary_disputed: ['line-color', '#b4a9b8']
+        };
+        function applyMapColors(style) {
+            style.layers.forEach(l => { const c = MAP_COLORS[l.id]; if (c) { l.paint = l.paint || {}; l.paint[c[0]] = c[1]; if (l.id === 'building') l.paint['fill-outline-color'] = '#cbc2b0'; } });
+            const i = style.layers.findIndex(l => l.id === 'landcover_wood');
+            const lc = (id, cls, color) => ({ id: id, type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], cls], paint: { 'fill-color': color } });
+            if (i >= 0) style.layers.splice(i, 0, lc('landcover_farmland', 'farmland', '#e6efd2'), lc('landcover_grass', 'grass', '#d7eac0'), lc('landcover_wetland', 'wetland', '#d3e8d6'), lc('landcover_sand', 'sand', '#efe7d0'));
+        }
+        async function loadBaseMap() { showMapError(false); let timer; try { const ctrl = new AbortController(); timer = setTimeout(() => ctrl.abort(), 10000); const res = await fetch(OFM_STYLE_URL, { signal: ctrl.signal }); clearTimeout(timer); if (!res.ok) throw new Error('style ' + res.status); const style = await res.json(); style.layers = style.layers.filter(l => l.type !== 'symbol'); applyMapColors(style); if (mapLayer) mapLayer.remove(); mapLayer = L.maplibreGL({ style: style, attributionControl: { customAttribution: OFM_ATTRIBUTION } }); mapLayer.on('add', watchBaseMap); mapLayer.addTo(map); } catch (e) { clearTimeout(timer); console.error('map style', e); showMapError(true); } }
+        function watchBaseMap() { const gl = mapLayer.getMaplibreMap(); let fails = 0; const dog = setTimeout(() => { if (!gl.loaded()) showMapError(true); }, 15000); gl.on('idle', () => { fails = 0; clearTimeout(dog); showMapError(false); }); gl.on('error', e => { if (e && e.sourceId && ++fails >= 4) showMapError(true); }); map.invalidateSize(); }
+        async function initMap() { mapLayer = L.layerGroup(); map = L.map('map', {zoomControl: false, zoomSnap: 0.1}).setView([32.0, 34.9], 7.5); new ResizeObserver(() => { map.invalidateSize({ animate: false }); const gl = mapLayer.getMaplibreMap && mapLayer.getMaplibreMap(); if (gl) { gl.resize(); map.fire('move'); } if (gameFramed) setGameView(); }).observe(document.getElementById('map')); loadBaseMap(); await fetchKibbutzimData(); setupAuthListener(); }
         
         async function fetchKibbutzimData() { try { const savedData = localStorage.getItem('kibbutzim_data_v3'); if (savedData) { kibbutzim = JSON.parse(savedData); populateKibbutzDatalist(); return; } const response = await fetch('kibbutzim.kml'); if (!response.ok) throw new Error("שגיאה"); const text = await response.text(); const xmlDoc = new DOMParser().parseFromString(text, "text/xml"); const placemarks = xmlDoc.getElementsByTagName("Placemark"); kibbutzim = []; for (let p of placemarks) { const name = p.getElementsByTagName("name")[0]?.textContent; const coords = p.getElementsByTagName("coordinates")[0]?.textContent.split(','); if (name && coords) kibbutzim.push({name: name.trim(), lng: parseFloat(coords[0]), lat: parseFloat(coords[1])}); } localStorage.setItem('kibbutzim_data_v3', JSON.stringify(kibbutzim)); populateKibbutzDatalist(); } catch (error) { document.getElementById('loading-panel').innerHTML = "<h3>שגיאה בטעינת המפה</h3>"; } }
         
@@ -269,7 +300,7 @@
                     if (savedScore) { highScore = parseInt(savedScore); document.getElementById('high-score-val').innerText = highScore; } else { highScore = 0; document.getElementById('high-score-val').innerText = '0'; }
                     
                     switchTab('global');
-                    setTimeout(() => { map.invalidateSize(); map.setView([32.0, 34.9], 7.5); }, 50);
+                    setWelcomeView();
                 }
             });
         }
@@ -328,8 +359,8 @@
                     if (oldLoc !== loc) {
                         // היישוב שונה - מוחקים את השיא הישן כדי שיתחיל מאפס ביישוב החדש
                         await db.collection('leaderboard').doc(docId).delete();
-                        localLeaderboardCache = ''; 
-                        globalLeaderboardCache = '';
+                        localLeaderboardCache = null; 
+                        globalLeaderboardCache = null;
                     }
                 }
             } catch (e) { console.error("שגיאה בבדיקת מיקום בטבלת שיאים:", e); }
@@ -381,7 +412,7 @@
             
             fetchUserHighScore(); 
             switchTab('local'); 
-            setTimeout(() => { map.invalidateSize(); map.setView([32.0, 34.9], 7.5); }, 50);
+            setWelcomeView();
         }
 
         function switchTab(tab) {
@@ -400,24 +431,31 @@
             }
         }
 
+        // טבלת שיאים: בנייה בטוחה עם textContent (שם השחקן מגיע מ-Firestore ואסור להכניסו כ-HTML)
+        function renderLeaderboard(list, rows, emptyText, emptyStyle) {
+            list.textContent = '';
+            if (!rows.length) { const li = document.createElement('li'); li.style.cssText = emptyStyle || 'list-style:none; font-size:12px;'; li.textContent = emptyText; list.appendChild(li); return; }
+            rows.forEach(r => { const li = document.createElement('li'); li.textContent = `${r.name} - ${r.score} נק'`; list.appendChild(li); });
+        }
+        const LEADERBOARD_EMPTY_TEXT = 'אין עדיין שיאים פה! הייה הראשון!';
         async function fetchGlobalLeaderboard(force = false) { 
             const list = document.getElementById('list-global');
             if (!force && Date.now() - lastGlobalFetch < CACHE_TIME && globalLeaderboardCache) {
-                list.innerHTML = globalLeaderboardCache; return; 
+                renderLeaderboard(list, globalLeaderboardCache, LEADERBOARD_EMPTY_TEXT); return; 
             }
             try { 
                 const snapshot = await db.collection('leaderboard').orderBy('score', 'desc').limit(5).get(); 
-                let html = ''; let count = 0; let lowestScore = 0;
+                const rows = []; let count = 0; let lowestScore = 0;
                 snapshot.forEach(doc => {
                     count++; const data = doc.data();
-                    html += `<li>${data.name} - ${data.score} נק'</li>`; 
+                    rows.push({ name: data.name, score: data.score }); 
                     lowestScore = data.score;
                 });
-                if (count === 0) { html = '<li style="list-style:none; font-size:12px;">אין עדיין שיאים פה! הייה הראשון!</li>'; globalThreshold = 0; }
+                if (count === 0) { globalThreshold = 0; }
                 else if (count < 5) { globalThreshold = 0; } else { globalThreshold = lowestScore; }
                 
-                globalLeaderboardCache = html; lastGlobalFetch = Date.now();
-                list.innerHTML = html;
+                globalLeaderboardCache = rows; lastGlobalFetch = Date.now();
+                renderLeaderboard(list, rows, LEADERBOARD_EMPTY_TEXT);
             } catch (e) { console.error(e); } 
         }
 
@@ -425,22 +463,22 @@
             if(!currentUserData || currentUserData.isGuest) return;
             const list = document.getElementById('list-local');
             if (!force && Date.now() - lastLocalFetch < CACHE_TIME && localLeaderboardCache) {
-                list.innerHTML = localLeaderboardCache; return; 
+                renderLeaderboard(list, localLeaderboardCache, LEADERBOARD_EMPTY_TEXT); return; 
             }
             try { 
                 const snapshot = await db.collection('leaderboard').where('location', '==', currentUserData.location).orderBy('score', 'desc').limit(5).get(); 
-                let html = ''; let count = 0; let lowestScore = 0;
+                const rows = []; let count = 0; let lowestScore = 0;
                 snapshot.forEach(doc => {
                     count++; const data = doc.data();
-                    html += `<li>${data.name} - ${data.score} נק'</li>`; 
+                    rows.push({ name: data.name, score: data.score }); 
                     lowestScore = data.score;
                 });
-                if (count === 0) { html = '<li style="list-style:none; font-size:12px;">אין עדיין שיאים פה! הייה הראשון!</li>'; localThreshold = 0; }
+                if (count === 0) { localThreshold = 0; }
                 else if (count < 5) { localThreshold = 0; } else { localThreshold = lowestScore; }
                 
-                localLeaderboardCache = html; lastLocalFetch = Date.now();
-                list.innerHTML = html;
-            } catch (e) { console.error("שגיאה בטעינת טבלה מקומית:", e); list.innerHTML = '<li style="list-style:none; font-size:12px; color:red;">טוען נתונים... (דרוש Index)</li>'; }
+                localLeaderboardCache = rows; lastLocalFetch = Date.now();
+                renderLeaderboard(list, rows, LEADERBOARD_EMPTY_TEXT);
+            } catch (e) { console.error("שגיאה בטעינת טבלה מקומית:", e); renderLeaderboard(list, [], 'טוען נתונים... (דרוש Index)', 'list-style:none; font-size:12px; color:red;'); }
         }
 
         async function saveScoreToLeaderboard(score, timeTaken) { 
@@ -473,22 +511,52 @@
         }
 
         /* --- Game Flow --- */
+        // מצבי תצוגה וניקוי המפה (מקום אחד לכל האיפוסים)
+        const GAME_ZOOM = 7.9, GAME_LNG = 34.9, GOLAN_NORTH_LAT = 33.336, GAME_TOP_MARGIN_PX = -39; // 33.336 = הקצה הצפוני של גבול רמת הגולן במפת OpenFreeMap
+        let gameFramed = false;
+        function setWelcomeView() { gameFramed = false; setTimeout(() => { map.invalidateSize(); map.setView([32.0, 34.9], 7.5); }, 50); }
+        // מרכוז למשחק: צפון הגולן נמצא GAME_TOP_MARGIN_PX פיקסלים מהקצה העליון (ערך שלילי = חלק קטן מהצפון נחתך), יתר השטח נראה בדרום; הזום ללא שינוי
+        function setGameView() { gameFramed = true; map.invalidateSize({ animate: false }); const north = map.project([GOLAN_NORTH_LAT, GAME_LNG], GAME_ZOOM); map.setView(map.unproject(north.add([0, map.getSize().y / 2 - GAME_TOP_MARGIN_PX]), GAME_ZOOM), GAME_ZOOM); }
+        // מסגור תוצאת סיבוב: שני הסמנים, הקו והתווית האדומה המלאה נשארים בתוך גבולות המפה
+        // תווית שם הקיבוץ: אלמנט HTML ייעודי מעל המפה (ולא Leaflet tooltip, שמחשב מחדש את מיקומו בכל zoom ואינו מגביל לגבולות המפה).
+        // ממוקם ליד הנקודה האמיתית בצד הניחוש, ומוגבל לגבולות המפה עם שוליים של 8px.
+        let resultLabelEl = null, resultLabelPts = null;
+        function showResultLabel(actual, guess, name) {
+            removeResultLabel();
+            resultLabelEl = document.createElement('div'); resultLabelEl.className = 'result-label'; resultLabelEl.innerText = name; resultLabelPts = { actual, guess };
+            map.getContainer().appendChild(resultLabelEl);
+            map.on('movestart', hideResultLabel); map.on('moveend zoomend resize', placeResultLabel);
+            placeResultLabel();
+        }
+        function removeResultLabel() { if (resultLabelEl) { resultLabelEl.remove(); resultLabelEl = null; } map.off('movestart', hideResultLabel); map.off('moveend zoomend resize', placeResultLabel); }
+        function hideResultLabel() { if (resultLabelEl) resultLabelEl.style.visibility = 'hidden'; }
+        function placeResultLabel() {
+            if (!resultLabelEl) return;
+            const M = 8, W = map.getSize().x, H = map.getSize().y, w = resultLabelEl.offsetWidth, h = resultLabelEl.offsetHeight;
+            const p = map.latLngToContainerPoint(resultLabelPts.actual), g = resultLabelPts.guess ? map.latLngToContainerPoint(resultLabelPts.guess) : null;
+            const right = { x: p.x + 10, y: p.y - h - 4 }, left = { x: p.x - 10 - w, y: p.y - h - 4 }, above = { x: p.x - w / 2, y: p.y - h - 10 }, below = { x: p.x - w / 2, y: p.y + 10 };
+            const dx = g ? g.x - p.x : 0;
+            const cands = Math.abs(dx) < 25 ? [above, below, right, left] : (dx > 0 ? [right, above, left, below] : [left, above, right, below]);
+            let best = null;
+            cands.forEach(c => { const x = Math.min(Math.max(M, c.x), W - M - w), y = Math.min(Math.max(M, c.y), H - M - h), d = Math.abs(x - c.x) + Math.abs(y - c.y); if (!best || d < best.d) best = { x, y, d }; });
+            resultLabelEl.style.left = best.x + 'px'; resultLabelEl.style.top = best.y + 'px'; resultLabelEl.style.visibility = 'visible';
+        }
+        function clearRoundLayers() { removeResultLabel(); [actualMarker, guessMarker, resultLine].forEach(l => { if (l) map.removeLayer(l); }); actualMarker = guessMarker = resultLine = null; }
         function startGameLogic() { 
-            currentRound = 1; totalScore = 0; gameStartTime = Date.now(); specialRounds = pickSpecialRounds(); farmerRounds = pickFarmerRounds(); availableAnims = ['tractor', 'sheaf', 'vibe']; playedAnimsCount = 0; 
+            currentRound = 1; totalScore = 0; gameStartTime = Date.now(); farmerRounds = pickFarmerRounds(); availableAnims = ['tractor', 'sheaf', 'vibe']; playedAnimsCount = 0; 
             document.getElementById('welcome-panel').style.display = 'none'; document.getElementById('game-panel').style.display = 'block'; document.getElementById('end-game-ad-container').style.display = 'none'; 
             document.getElementById('start-btn').innerText = "התחל משחק"; document.getElementById('start-btn').onclick = startRound; document.getElementById('start-btn').style.display = 'block'; 
             document.getElementById('kibbutz-name').innerHTML = "מוכן להתחיל?"; document.getElementById('round-info').innerText = ""; document.getElementById('result-msg').innerText = ""; document.getElementById('top-stats-bar').style.display = 'flex'; 
-            if (actualMarker) map.removeLayer(actualMarker); if (guessMarker) map.removeLayer(guessMarker); if (resultLine) map.removeLayer(resultLine); 
-            setTimeout(() => { map.invalidateSize(); map.setView([32.0, 34.9], 7.9); }, 50); 
+            clearRoundLayers(); 
+            setTimeout(() => { map.invalidateSize(); setGameView(); }, 50); 
         }
-        function resetToWelcome() { document.getElementById('game-panel').style.display = 'none'; document.getElementById('welcome-panel').style.display = 'block'; setTimeout(() => { map.invalidateSize(); map.setView([32.0, 34.9], 7.5); }, 50); }
+        function resetToWelcome() { clearRoundLayers(); document.getElementById('game-panel').style.display = 'none'; document.getElementById('welcome-panel').style.display = 'block'; setWelcomeView(); }
         
-        function pickSpecialRounds() { let rounds = []; while(rounds.length < 1) { let r = Math.floor(Math.random() * 10) + 1; if(!rounds.includes(r)) rounds.push(r); } return rounds; }
         function pickFarmerRounds() { return [ Math.floor(Math.random() * 3) + 1, Math.floor(Math.random() * 3) + 4, Math.floor(Math.random() * 3) + 7 ]; }
-        function startRound() { document.getElementById('farmer-container').classList.remove('show'); document.getElementById('result-msg').innerText = ""; document.getElementById('start-btn').style.display = 'none'; document.getElementById('timer-container').style.display = 'block'; if (actualMarker) map.removeLayer(actualMarker); if (guessMarker) map.removeLayer(guessMarker); if (resultLine) map.removeLayer(resultLine); const randomIndex = Math.floor(Math.random() * kibbutzim.length); currentKibbutz = kibbutzim[randomIndex]; document.getElementById('kibbutz-name').innerText = `איפה זה: ${currentKibbutz.name}?`; document.getElementById('round-info').innerText = `סבב: ${currentRound}/10`; map.setView([32.0, 34.9], 7.9); isRoundActive = true; timeLeft = 15; updateTimerBar(); timerInterval = setInterval(() => { timeLeft -= 0.1; updateTimerBar(); if (timeLeft <= 0) endRound(null); }, 100); }
+        function startRound() { document.getElementById('farmer-container').classList.remove('show'); document.getElementById('result-msg').innerText = ""; document.getElementById('start-btn').style.display = 'none'; document.getElementById('timer-container').style.display = 'block'; clearRoundLayers(); const randomIndex = Math.floor(Math.random() * kibbutzim.length); currentKibbutz = kibbutzim[randomIndex]; document.getElementById('kibbutz-name').innerText = `איפה זה: ${currentKibbutz.name}?`; document.getElementById('round-info').innerText = `סבב: ${currentRound}/10`; setGameView(); isRoundActive = true; timeLeft = 15; updateTimerBar(); timerInterval = setInterval(() => { timeLeft -= 0.1; updateTimerBar(); if (timeLeft <= 0) endRound(null); }, 100); }
         function updateTimerBar() { document.getElementById('timer-bar').style.width = ((timeLeft / 15) * 100) + "%"; }
         function handleMapClick(e) { if (isRoundActive) endRound(e.latlng); }
-        async function endRound(guessLatlng) { clearInterval(timerInterval); isRoundActive = false; document.getElementById('timer-container').style.display = 'none'; const timeUsed = 15 - timeLeft; const actualLatlng = L.latLng(currentKibbutz.lat, currentKibbutz.lng); let isSpecial = specialRounds.includes(currentRound); actualMarker = L.circleMarker(actualLatlng, { radius: 6, color: '#d32f2f', fillColor: '#f44336', fillOpacity: 1 }).addTo(map); actualMarker.bindTooltip(currentKibbutz.name, { permanent: true, direction: 'top', className: 'custom-tooltip', offset: [0, -10] }).openTooltip(); let dist = 999; if (guessLatlng) { guessMarker = L.marker(guessLatlng).addTo(map); resultLine = L.polyline([guessLatlng, actualLatlng], {color: '#d32f2f', weight: 3, dashArray: '5, 5'}).addTo(map); dist = guessLatlng.distanceTo(actualLatlng) / 1000; let points = Math.max(0, Math.floor(100 * Math.exp(-dist / 30))); totalScore += points; showFloatingScore(points); document.getElementById('result-msg').innerText = `מרחק: ${dist.toFixed(1)} ק"מ`; map.fitBounds(L.latLngBounds(guessLatlng, actualLatlng), {padding: [40, 40]}); } else { document.getElementById('result-msg').innerText = "נגמר הזמן!"; map.setView(actualLatlng, 10); } if (isSpecial && dist <= 3) { isSpecial = false; if (currentRound < MAX_ROUNDS) { specialRounds.push(currentRound + 1); } } let hasAnim = false; let hasFarmerOnly = false; if (dist <= 3) { hasAnim = true; triggerFarmerAndAnimLogic(dist, timeUsed); } else if (farmerRounds.includes(currentRound)) { hasFarmerOnly = true; triggerFarmerAndAnimLogic(dist, timeUsed); } if (isSpecial) { await new Promise(r => setTimeout(r, 1200)); map.removeLayer(actualMarker); if (guessMarker) map.removeLayer(guessMarker); if (resultLine) map.removeLayer(resultLine); mapLayer.remove(); satelliteLayer.addTo(map); map.flyTo(actualLatlng, 15, {duration: 3.3}); await new Promise(r => setTimeout(r, 4600)); map.flyTo(actualLatlng, 12, {duration: 2.3}); await new Promise(r => setTimeout(r, 3800)); satelliteLayer.remove(); mapLayer.addTo(map); map.setView([32.0, 34.9], 7.9); } else if (hasAnim) { await new Promise(r => setTimeout(r, R_TO_L_DURATION)); } else if (hasFarmerOnly) { await new Promise(r => setTimeout(r, 500)); } const startBtn = document.getElementById('start-btn'); startBtn.style.display = 'block'; if (currentRound < MAX_ROUNDS) { currentRound++; startBtn.innerText = "לסיבוב הבא"; } else { document.getElementById('end-game-ad-container').style.display = 'block'; document.getElementById('top-stats-bar').style.display = 'none'; let timeTakenSeconds = Math.floor((Date.now() - gameStartTime) / 1000); let isCheater = timeTakenSeconds < MIN_GAME_TIME; if (!isCheater && (!currentUserData || currentUserData.isGuest)) { if (totalScore > highScore) { highScore = totalScore; localStorage.setItem('kibbutz_high_score_v3', highScore); document.getElementById('high-score-val').innerText = highScore; } } startBtn.innerText = "שומר תוצאה..."; startBtn.disabled = true; if (!isCheater) { await saveScoreToLeaderboard(totalScore, timeTakenSeconds); } else { await new Promise(r => setTimeout(r, 800)); } startBtn.innerText = "משחק חדש"; startBtn.disabled = false; startBtn.onclick = resetToWelcome; document.getElementById('kibbutz-name').innerHTML = `המשחק הסתיים!<br><span style="color:var(--dark-green);font-size:1.2em;display:block;margin-top:0px;">סך הכל ניקוד: ${totalScore}</span>`; } }
+        async function endRound(guessLatlng) { gameFramed = false; clearInterval(timerInterval); isRoundActive = false; document.getElementById('timer-container').style.display = 'none'; const timeUsed = 15 - timeLeft; const actualLatlng = L.latLng(currentKibbutz.lat, currentKibbutz.lng); actualMarker = L.circleMarker(actualLatlng, { radius: 6, color: '#d32f2f', fillColor: '#f44336', fillOpacity: 1 }).addTo(map); showResultLabel(actualLatlng, guessLatlng, currentKibbutz.name); let dist = 999; if (guessLatlng) { guessMarker = L.marker(guessLatlng).addTo(map); resultLine = L.polyline([guessLatlng, actualLatlng], {color: '#d32f2f', weight: 3, dashArray: '5, 5'}).addTo(map); dist = guessLatlng.distanceTo(actualLatlng) / 1000; let points = Math.max(0, Math.floor(100 * Math.exp(-dist / 30))); totalScore += points; showFloatingScore(points); document.getElementById('result-msg').innerText = `מרחק: ${dist.toFixed(1)} ק"מ`; map.fitBounds(L.latLngBounds(guessLatlng, actualLatlng), {padding: [40, 40]}); } else { document.getElementById('result-msg').innerText = "נגמר הזמן!"; map.setView(actualLatlng, 10); } let hasAnim = false; let hasFarmerOnly = false; if (dist <= 3) { hasAnim = true; triggerFarmerAndAnimLogic(dist, timeUsed); } else if (farmerRounds.includes(currentRound)) { hasFarmerOnly = true; triggerFarmerAndAnimLogic(dist, timeUsed); } if (hasAnim) { await new Promise(r => setTimeout(r, R_TO_L_DURATION)); } else if (hasFarmerOnly) { await new Promise(r => setTimeout(r, 500)); } const startBtn = document.getElementById('start-btn'); startBtn.style.display = 'block'; if (currentRound < MAX_ROUNDS) { currentRound++; startBtn.innerText = "לסיבוב הבא"; } else { document.getElementById('end-game-ad-container').style.display = 'block'; document.getElementById('top-stats-bar').style.display = 'none'; let timeTakenSeconds = Math.floor((Date.now() - gameStartTime) / 1000); let isCheater = timeTakenSeconds < MIN_GAME_TIME; if (!isCheater && (!currentUserData || currentUserData.isGuest)) { if (totalScore > highScore) { highScore = totalScore; localStorage.setItem('kibbutz_high_score_v3', highScore); document.getElementById('high-score-val').innerText = highScore; } } startBtn.innerText = "שומר תוצאה..."; startBtn.disabled = true; if (!isCheater) { await saveScoreToLeaderboard(totalScore, timeTakenSeconds); } else { await new Promise(r => setTimeout(r, 800)); } startBtn.innerText = "משחק חדש"; startBtn.disabled = false; startBtn.onclick = resetToWelcome; document.getElementById('kibbutz-name').innerHTML = `המשחק הסתיים!<br><span style="color:var(--dark-green);font-size:1.2em;display:block;margin-top:0px;">סך הכל ניקוד: ${totalScore}</span>`; } }
         function showFloatingScore(pts) { const el = document.createElement('div'); el.className = 'score-popup'; el.innerText = `+${pts}`; document.body.appendChild(el); setTimeout(() => el.remove(), 1500); }
         function triggerFarmerAndAnimLogic(dist, timeUsed) { const speech = document.getElementById('speech-bubble'); let msg = ""; if (dist <= 3) { let chosenAnim; if (playedAnimsCount < 3) { const randIndex = Math.floor(Math.random() * availableAnims.length); chosenAnim = availableAnims[randIndex]; availableAnims.splice(randIndex, 1); } else { const allAnims = ['tractor', 'sheaf', 'vibe']; chosenAnim = allAnims[Math.floor(Math.random() * allAnims.length)]; } playedAnimsCount++; if (chosenAnim === 'tractor') { msg = "טרקטור אמיתי- חרשת כבר את המשחק"; animTractor(); } else if (chosenAnim === 'sheaf') { msg = "מגיע לך זר על זה!"; animGiantSheaf(); } else { msg = "צלף! כולם בחדר אוכל מדברים עליך"; animDiningHall(); } } else if (dist <= 20) { const msgs = ["זבםםם!! פגעת בול", "וואו, מגיעה לך דירה בשיוך...", "מדויק! צלם מסך ושלח בקהילנט", "קרוב בצורה מפתיעה..."]; msg = msgs[Math.floor(Math.random()*msgs.length)]; } else if (dist <= 40) { const msgs = ["רואים שאתה גר באזור", "בדוק שיש לך חברים משם", "יש מעיין מוכר באזור", "יפה, עשית שנת שירות?"]; msg = msgs[Math.floor(Math.random()*msgs.length)]; } else if (dist <= 70) { const msgs = ["אין לשם תחבצ איך תדע?", "מה קרה התחלנו להמציא?", "יש קיבוצים שאף אחד לא גר בהם", "לסבתא יש סיפור מעניין על הקיבוץ הזה"]; msg = msgs[Math.floor(Math.random()*msgs.length)]; } else { if (timeUsed > 10 || dist === 999) { const msgs = ["ניחוש לא באירוע", "צא ובדוק בגוגל", "גם איטי וגם טיפש", "ויתרתי, זה יותר מידי חומר להשלים לך..."]; msg = msgs[Math.floor(Math.random()*msgs.length)]; } else { const msgs = ["מאיפה הביטחון אחי", "לא יצאת מתל אביב אה ?!", "כשאתה עונה כזה מהר- אתה עובד רק על עצמך", '"רפת- מקום בו מגדלים פרות" נתחיל איתך מהבסיס...']; msg = msgs[Math.floor(Math.random()*msgs.length)]; } } speech.innerText = msg; document.getElementById('farmer-container').classList.add('show'); setTimeout(() => document.getElementById('farmer-container').classList.remove('show'), 5300); }
         const R_TO_L_DURATION = 3400; 
@@ -503,7 +571,7 @@
             if (!name || !phone) { alert('נא למלא לפחות שם וטלפון כדי שנוכל לחזור אליך.'); return; }
             db.collection('sponsors').add({ name: name, phone: phone, kibbutz: kibbutz, timestamp: firebase.firestore.FieldValue.serverTimestamp() })
             .then(() => { alert('הפרטים נשלחו בהצלחה! ניצור קשר בהקדם.'); closeSponsorModal(); document.getElementById('sponsor-name').value = ''; document.getElementById('sponsor-phone').value = ''; document.getElementById('sponsor-kibbutz').value = ''; })
-            .catch(e => { console.error(e); alert('שגיאה בשליחה! כנראה שצריך לפתוח הרשאות ב-Firebase (ראה הסבר שקיבלת).'); });
+            .catch(e => { console.error(e); alert('אירעה שגיאה בשליחת הפרטים. נסו שוב מאוחר יותר.'); });
         }
         
         document.addEventListener('click', function(event) { 
